@@ -298,25 +298,27 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
     50% { opacity: .75; } 70% { opacity: 1; }
   }
   .dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* app pins: small icons lit on the diorama (12/17: tags → icons, so more apps fit) */
   .tag-float {
-    position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px;
-    padding: 10px 16px 10px 10px; border-radius: 14px;
-    background: rgba(31, 29, 26, .72); border: 1px solid var(--line);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    font-size: .78rem; font-weight: 700; box-shadow: 0 20px 40px -20px rgba(0,0,0,.6);
-    animation: bob 6s ease-in-out infinite;
+    position: absolute; z-index: 2; left: var(--x); top: var(--y);
+    width: 54px; height: 54px; margin: -27px 0 0 -27px; padding: 4px; border-radius: 17px;
+    background: rgba(31, 29, 26, .62); border: 1px solid rgba(255, 200, 121, .38);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 0 0 5px rgba(255, 200, 121, .07), 0 0 28px rgba(255, 190, 110, .32), 0 18px 30px -14px rgba(0, 0, 0, .75);
+    animation: bob 6s var(--dl, 0s) ease-in-out infinite;
     transform: translateZ(60px);
   }
-  a.tag-float { color: var(--fg); text-decoration: none; cursor: pointer; transition: border-color .3s, background .3s, box-shadow .3s; }
-  a.tag-float:hover, a.tag-float:focus-visible { border-color: rgba(255, 200, 121, .55); background: rgba(46, 41, 34, .85); box-shadow: 0 20px 40px -18px rgba(0,0,0,.7), 0 0 0 4px rgba(255, 200, 121, .12); outline: none; }
-  .tag-float .go { width: 15px; height: 15px; color: var(--lamp); margin-left: 2px; transition: transform .35s var(--ease-out); }
-  a.tag-float:hover .go { transform: translateY(2px); }
-  .tag-float img { width: 34px; height: 34px; border-radius: 9px; }
-  .tag-float small { display: block; font-family: var(--font-en); font-weight: 500; font-size: .66rem; letter-spacing: .14em; color: var(--brass); }
-  .tag-float.t1 { left: -2%; top: 30%; }
-  .tag-float.t2 { right: -3%; top: 54%; animation-delay: -2s; }
-  .tag-float.t3 { left: 6%; bottom: 10%; animation-delay: -4s; }
-  .tag-float.t4 { right: 2%; top: 9%; animation-delay: -6s; }
+  a.tag-float { color: var(--fg); text-decoration: none; cursor: pointer; transition: border-color .3s, box-shadow .3s, scale .35s var(--ease-out); }
+  a.tag-float:hover, a.tag-float:focus-visible { border-color: rgba(255, 200, 121, .8); scale: 1.08; box-shadow: 0 0 0 6px rgba(255, 200, 121, .16), 0 0 36px rgba(255, 190, 110, .5), 0 18px 30px -14px rgba(0, 0, 0, .75); outline: none; }
+  .tag-float img { display: block; width: 100%; height: 100%; border-radius: 13px; }
+  .tag-float .name {
+    position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 4px;
+    white-space: nowrap; padding: 5px 11px; border-radius: 999px;
+    background: rgba(31, 29, 26, .88); border: 1px solid var(--line);
+    font-size: .72rem; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: opacity .3s, translate .3s var(--ease-out);
+  }
+  a.tag-float:hover .name, a.tag-float:focus-visible .name { opacity: 1; translate: -50% 0; }
   @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
   .scroll-cue {
     position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
@@ -522,11 +524,8 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
   @media (max-width: 560px) {
     .nav ul { gap: 14px; }
     .nav a.link { font-size: .78rem; letter-spacing: .04em; }
-    .tag-float { font-size: .7rem; padding: 7px 12px 7px 7px; }
-    .tag-float img { width: 26px; height: 26px; }
-    .tag-float.t2 { right: 0; }
-    .tag-float.t1 { left: 0; }
-    .tag-float.t4 { right: 0; top: 4%; }
+    .tag-float { width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 3px; border-radius: 14px; }
+    .tag-float img { border-radius: 11px; }
     .stats { grid-template-columns: 1fr 1fr 1fr; }
     .stat { padding: 18px 12px; }
     .play { font-size: .8rem; gap: 9px; padding: 6px 14px 6px 6px; }
@@ -584,10 +583,11 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
         <span class="glow" style="--x:40%;--y:60%;--s:70px;--d:7.5s;--dl:-1.5s"></span>
         <span class="glow" style="--x:38%;--y:68.5%;--s:110px;--d:6s;--dl:-2.5s"></span>
         <canvas class="dust" id="dust" aria-hidden="true"></canvas>
-        <a class="tag-float t1" href="#shinobase-talk" aria-label="しのばせトークの紹介へ移動"><img src="assets/shinobase-talk-icon.png" alt=""><span><small>NOW ON SALE</small>しのばせトーク</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></a>
-        <a class="tag-float t2" href="#oekaki-tanteidan" aria-label="おえかき探偵団の紹介へ移動"><img src="assets/oekaki-tanteidan-icon.png" alt=""><span><small>NOW ON SALE</small>おえかき探偵団</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></a>
-        <a class="tag-float t3" href="#noboruhito" aria-label="のぼるひとの紹介へ移動"><img src="assets/noboruhito-icon.png" alt=""><span><small>NOW ON SALE</small>のぼるひと</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></a>
-        <a class="tag-float t4" href="#ouchi-rule" aria-label="おうちルールの紹介へ移動"><img src="assets/ouchi-rule-icon.png" alt=""><span><small>NOW ON SALE</small>おうちルール</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></a>
+        <a class="tag-float" href="#shinobase-talk" style="--x:24%;--y:15%;--dl:-0.0s" aria-label="しのばせトークの紹介へ移動"><img src="assets/shinobase-talk-icon.png" alt=""><span class="name">しのばせトーク</span></a>
+        <a class="tag-float" href="#oekaki-tanteidan" style="--x:57%;--y:40%;--dl:-1.3s" aria-label="おえかき探偵団の紹介へ移動"><img src="assets/oekaki-tanteidan-icon.png" alt=""><span class="name">おえかき探偵団</span></a>
+        <a class="tag-float" href="#noboruhito" style="--x:40.5%;--y:58%;--dl:-2.6s" aria-label="のぼるひとの紹介へ移動"><img src="assets/noboruhito-icon.png" alt=""><span class="name">のぼるひと</span></a>
+        <a class="tag-float" href="#ouchi-rule" style="--x:74%;--y:13%;--dl:-3.9s" aria-label="おうちルールの紹介へ移動"><img src="assets/ouchi-rule-icon.png" alt=""><span class="name">おうちルール</span></a>
+        <a class="tag-float" href="#dantre" style="--x:86%;--y:70%;--dl:-5.2s" aria-label="ダントレの紹介へ移動"><img src="assets/dantre-icon.png" alt=""><span class="name">ダントレ</span></a>
       </div>
     </div>
     <div class="scroll-cue" aria-hidden="true">SCROLL<i></i></div>
