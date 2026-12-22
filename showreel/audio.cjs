@@ -3,9 +3,10 @@ const fs = require('fs');
 // v3.1: each app scene is HOLD s longer (same value as reel.js). Cues are written on the v3 (17 s) timeline and
 // warped by S(); the groove is laid out directly on the new timeline.
 const HOLD = 1;
-const S = t => t + HOLD * (t < 5.6 ? 0 : t < 7.65 ? 1 : t < 9.65 ? 2 : t < 11.7 ? 3 : 4);
+// v4: FLOOR No.05 ダントレ を おうちルールのあとに足した。v3 の時刻で 12.1 秒より後（ATELIER 以降）は、さらに 2 + HOLD 秒うしろへ
+const S = t => t + HOLD * (t < 5.6 ? 0 : t < 7.65 ? 1 : t < 9.65 ? 2 : t < 11.7 ? 3 : t < 12.1 ? 4 : 5) + (t < 12.1 ? 0 : 2);
 let WARP = true;
-const SR = 48000, DUR = 17 + 4 * HOLD, N = SR * DUR;
+const SR = 48000, DUR = 19 + 5 * HOLD, N = SR * DUR;
 const L = new Float32Array(N), R = new Float32Array(N);
 const SL = new Float32Array(N), SR_ = new Float32Array(N); // reverb send
 let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -94,9 +95,10 @@ kick(1.0, .9); clap(1.0, .8); bass(1.0, .45, 33);
 for (let i = 0; i < 6; i++) tick(1.0 + i * .045, .7, .5 - i * .2, 1800 - i * 100);
 riser(1.2, .8, 1.1);
 // GROOVE 2.0 → 14.0 + 4·HOLD (v3: おうちルールの小節 E を足して、ATELIER の A に解決させる。v3.1: アプリの場面は 2 + HOLD 秒)
-const roots = [45, 41, 36, 43, 40, 45];     // A F C G E A — one chord per scene: concept, 4 apps, atelier
-const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67], [52, 56, 59, 62], [57, 60, 64, 69]];
-const segs = [2, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2];
+// v4: A F C G Dm E A — おうちルールを Dm にして、ダントレの E(属七)から ATELIER の A に解決させる
+const roots = [45, 41, 36, 43, 38, 40, 45];
+const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67], [50, 53, 57, 60], [52, 56, 59, 62], [57, 60, 64, 69]];
+const segs = [2, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2];
 boom(2.0, .8);
 WARP = false;
 for (let k = 0, t0 = 2; k < segs.length; t0 += segs[k], k++) {
@@ -133,6 +135,22 @@ stamp(10.34, 1.15); pluck(10.34, 64, .7); pluck(10.34, 76, .5);
 stamp(10.66, .7, .35); pluck(10.66, 88, .55, .35); pluck(10.74, 91, .4, .35);
 for (let i = 0; i < 9; i++) coin(10.35 + i * .15 * (1 - i * .04), .9 - i * .05, .45);
 for (let i = 0; i < 8; i++) whoosh(11.72 + i * .028, .22, .28, true, i % 2 ? .6 : -.6);
+// ダントレ (v4; written on the final timeline: the scene's u = 0 is at 12 + 4·HOLD): a scratch as the icon spins in,
+// a hit on the downbeat it lands on, the name popping in on eighth notes, a count blip per rep, NICE! on a few beats,
+// then the equalizer columns rise into the atelier
+{
+  WARP = false;
+  const A = 12 + 4 * HOLD, LAND = .5;
+  scratch(A, .42, 1.1); whoosh(A, .45, .7, false);
+  kick(A + LAND, 1.1); clap(A + LAND, 1); pluck(A + LAND, 64, .7); pluck(A + LAND, 76, .5);
+  [...'ダントレ'].forEach((_, i) => { const t = A + .5 + i * .125; pluck(t, [76, 80, 83, 88][i], .45, -.4 + i * .27); chip(t, .05, 1800 + i * 200, 2000 + i * 200, .3); });
+  for (let k = 0; k < 5; k++) { const t = A + LAND + k * .5; tick(t, .9, .35, 2600 + k * 180); pluck(t, [88, 90, 92, 93, 95][k], .3, .35, true); }
+  [1, 2, 2.5].forEach(b => { pluck(A + b + .02, 95, .45, .45); pluck(A + b + .08, 100, .35, .45); });
+  const W5 = A + 1.7 + HOLD;   // the wipe: 13.7–14.16 on the v4 scene timeline (t5)
+  for (let i = 0; i < 8; i++) whoosh(W5 + i * .03, .26, .3, true, (i % 2 ? .6 : -.6));
+  riser(W5 - .1, .5, .5);
+  WARP = true;
+}
 // atelier (shifted +2s in v3): a soft pluck as each word of the statement lights up, then the count-up
 [69, 72, 76, 79, 81, 84, 79, 88].forEach((m, i) => pluck(12.15 + i * .14, m, .45, (i % 2 ? .35 : -.35)));
 for (let i = 0; i < 10; i++) tick(12.9 + i * .07, .35, (i % 3 - 1) * .4, 2400 + i * 60);
@@ -146,7 +164,7 @@ pluck(14.86, 81, .9);  // hyphen pop
 [0, 1, 2, 3, 4, 5, 6, 7].forEach(d => tick(14.92 + d * .055, .7, (d % 2 ? .5 : -.5), 1500 + d * 120));
 pad(14.4, 2.6, [45, 57, 64, 69, 71, 76], 1.6);
 bass(14.36, 2.4, 33, .8);
-[81, 84, 88, 93].forEach((m, i) => pluck(15.9 + i * .08, m, .6, -1 + i * .66)); // one note per app icon as it pops in
+[81, 84, 88, 91, 93].forEach((m, i) => pluck(15.9 + i * .08, m, .6, -1 + i * .5)); // one note per app icon as it pops in
 put(15.5, 1.5, (t, st) => { st.p = (st.p || 0) + 2637 / SR; return Math.sin(TAU * st.p) * .06 * Math.exp(-t * 1.5) * (1 + Math.sin(TAU * 6 * t)) * .5; }, { send: 1 });
 
 // ── reverb (Schroeder, per channel) ──

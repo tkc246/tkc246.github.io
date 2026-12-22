@@ -1,11 +1,12 @@
 'use strict';
-// ───────────────────────── tkc-works SHOWREEL 2026 (v3: atelier edition + おうちルール) ─────────────────────────
-// 17s / 1920x1080 / 60fps. Fully deterministic: render(t) is a pure function of time.
+// ───────────────────────── tkc-works SHOWREEL 2026 (v4: atelier edition + おうちルール + ダントレ) ─────────────────────────
+// 24s (v3.1 の 21 秒に FLOOR No.05 を足した) / 1920x1080 / 60fps. Fully deterministic: render(t) is a pure function of time.
 // World: the renewed tkc-works.net — a dark atelier lit by warm lamps, brass plates, cream type.
 // v3: FLOOR No.04 おうちルール (10–12s) を追加。ATELIER 以降は 2 秒うしろへ（s6 / endCard には t - 2 を渡す）
 // v3.1: 各アプリの場面を HOLD 秒ずつ長くした（render() の時間割を参照）。HOLD は 0.5 の倍数にする（音楽の 1 拍＝0.5 秒に合わせる）
+// v4: FLOOR No.05 ダントレ (12–14s on the v3 timeline) を おうちルールのあとに足した。ATELIER 以降はさらに 2 + HOLD 秒うしろへ（s6 / endCard には t5 - 4 を渡す）
 const HOLD = 1;
-const W = 1920, H = 1080, FPS = 60, DUR = 17 + 4 * HOLD, CX = W / 2, CY = H / 2, TAU = Math.PI * 2;
+const W = 1920, H = 1080, FPS = 60, DUR = 19 + 5 * HOLD, CX = W / 2, CY = H / 2, TAU = Math.PI * 2;
 const QS = new URLSearchParams(location.search);
 const SUB = +(QS.get('sub') || 5);      // motion-blur sub-samples
 const SHUTTER = 0.5;                    // 180° shutter
@@ -20,6 +21,7 @@ const COL = {
   fg: '#F6F0E6', muted: '#B3A897', dim: '#82786A', line: 'rgba(255,236,210,0.12)',
   lamp: '#FFC879', amber: '#E8A55A', brass: '#CDA862', brassHi: '#EBD198', brassLo: '#8C6C34', wood: '#9A6236',
   shu: '#E8492A', // おうちルールのハンコの朱
+  dan: '#E5322B', danY: '#FFD23C', // ダントレのアイコンの赤と、ネームタグの金
 };
 const FT = {
   en: '"Outfit", "Zen Kaku Gothic New", sans-serif', jp: '"Zen Kaku Gothic New", sans-serif', dot: '"DotGothic16", monospace',
@@ -296,6 +298,16 @@ function appText(c, u, o) {
       c.translate(cx, cy); c.rotate(lerp((h2(i, 4) - .5) * .5, 0, e)); c.scale(s * (1 + .08 * sq), s * (1 - .1 * sq)); c.translate(-cx, -cy);
       const ink = p < 1 ? 0 : lerp(9, 5, E.outCubic(q));
       if (ink) { c.fillStyle = o.accent; c.fillText(ch.ch, X + ch.x + ink, NB + ink); }
+      c.fillStyle = COL.fg; c.fillText(ch.ch, X + ch.x, NB); c.restore();
+    });
+  } else if (o.mode === 'beat') {
+    // one character per eighth note, popping in on the music; after that the whole name bounces on every beat
+    const bump = u > 1 ? -10 * beatPulse(u) : 0;
+    L.chars.forEach((ch, i) => {
+      const st = .5 + i * .125; if (u < st) return;
+      const e = E.outBack(P(u, st, st + .2), 2.6), cx = X + ch.x + ch.w / 2, cy = NB - NS * .38;
+      c.save(); c.translate(cx, cy + bump); c.scale(lerp(1.6, 1, clamp(e)) * e, lerp(1.6, 1, clamp(e)) * e); c.rotate((1 - clamp(e)) * (i % 2 ? .3 : -.3)); c.translate(-cx, -cy);
+      c.fillStyle = o.accent; c.fillText(ch.ch, X + ch.x + 7, NB + 7);
       c.fillStyle = COL.fg; c.fillText(ch.ch, X + ch.x, NB); c.restore();
     });
   } else if (o.mode === 'step') {
@@ -605,6 +617,81 @@ function app4(c, t) {
   c.restore();
 }
 
+// ═════════════════════════ APP 5 — ダントレ (12–14s on the v3 timeline; v4) ═════════════════════════
+// the camera counts reps on the beat: the icon spins in like a power move, lands in a viewfinder and squats on every beat
+const MOVES = ['TOPROCK', 'FOOTWORK', 'POWER MOVE', 'FREEZE', 'WINDMILL', 'SIX STEP', 'HEADSPIN', 'BABY FREEZE'];
+const MOVES_LINE = MOVES.join('   ·   ') + '   ·   ';
+// 1 at every beat (u = 0, .5, 1, … — the scene starts on a downbeat), falling off within ~w seconds
+function beatPulse(u, w = .07) { const d = Math.abs(u / .5 - Math.round(u / .5)) * .5; return Math.exp(-((d / w) ** 2)); }
+const REPS = 5;
+function app5(c, t) {
+  const u = t - 12, LAND = .5;
+  atelierBg(c, W * .74, -H * .12, 1.15);
+  // breaking move names, scrolling like a marquee; they brighten a little on each beat
+  const pulse = u >= LAND - .05 ? beatPulse(u) : 0;
+  setFont(c, 900, 150, FT.en, 6);
+  const lw = c.measureText(MOVES_LINE).width;
+  c.lineWidth = 2; c.strokeStyle = `rgba(255,236,210,${.05 + .04 * pulse})`;
+  [[250, 1], [560, -1], [870, 1]].forEach(([y, dir], k) => {
+    const x0 = -((k * 610 + u * 150 * dir) % lw + lw) % lw;
+    for (let x = x0 - lw; x < W; x += lw) c.strokeText(MOVES_LINE, x, y + 52);
+  });
+  floorCard(c, u);
+  // rep counter (top right), like the altimeter / balance on the other floors
+  const reps = u < LAND ? 0 : Math.min(REPS, Math.floor((u - LAND) / .5 + 1e-6) + 1);
+  const repE = reps ? E.outCubic(P(u, LAND + (reps - 1) * .5, LAND + (reps - 1) * .5 + .2)) : 0;
+  c.textAlign = 'right';
+  setFont(c, 800, 46, FT.en, 1); c.fillStyle = COL.lamp; const vs = `${String(reps).padStart(2, '0')} REP`; c.fillText(vs, 1700, 262);
+  setFont(c, 700, 24, FT.jp, 4); c.fillStyle = COL.dim; c.fillText('スクワット', 1700 - c.measureText(vs).width - 64, 258);
+  c.textAlign = 'left';
+  c.fillStyle = COL.line; c.fillRect(1700 - 230, 280, 230, 6);
+  c.fillStyle = COL.dan; c.fillRect(1700 - 230, 280, 230 * (Math.max(0, reps - 1) + repE) / REPS, 6);
+  // the icon: spins down like a windmill, lands on the downbeat, then squats on every beat
+  const IX = 500, IY = 560, SZ = 420, fp = P(u, 0, LAND);
+  lampGlow(c, IX, IY - 40, 420, (.14 + .1 * pulse) * clamp(fp * 2));
+  // beat rings in the icon's red
+  for (let b = LAND; b <= u; b += .5) {
+    const p = P(u, b, b + .45); if (p <= 0 || p >= 1) continue;
+    c.strokeStyle = `rgba(229,50,43,${.65 * (1 - p)})`; c.lineWidth = 12 * (1 - p);
+    c.beginPath(); c.arc(IX, IY, lerp(SZ * .55, SZ * 1.02, E.outExpo(p)), 0, TAU); c.stroke();
+  }
+  // viewfinder: the camera is watching (corner brackets + REC)
+  const vf = E.outExpo(P(u, .35, .75));
+  if (vf > 0) {
+    const half = lerp(420, 300, vf) - 10 * pulse, Lb = 64;
+    c.save(); c.globalAlpha = vf; c.strokeStyle = 'rgba(246,240,230,.85)'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x = IX + sx * half, y = IY + sy * half;
+      c.moveTo(x, y - sy * Lb); c.lineTo(x, y); c.lineTo(x - sx * Lb, y);
+    }
+    c.stroke();
+    if (Math.floor(u * 3) % 2 === 0) { c.fillStyle = COL.dan; c.beginPath(); c.arc(IX - half + 22, IY - half - 34, 10, 0, TAU); c.fill(); }
+    setFont(c, 700, 22, FT.en, 4); c.fillStyle = COL.fg; c.fillText('REC', IX - half + 44, IY - half - 26);
+    c.restore();
+  }
+  if (fp > 0) {
+    const fall = E.inQuad(fp), spin = E.outCubic(fp);
+    const sq = u >= LAND - .05 ? beatPulse(u, .09) : 0;
+    const y = IY + SZ / 2 - lerp(720, 0, fall);
+    c.save(); c.translate(IX, y); c.rotate(lerp(-TAU * 1.25, 0, spin));
+    c.scale(1 + .07 * sq, 1 - .1 * sq);
+    iconCard(c, IMG.ic5, 0, -SZ / 2, SZ, { alpha: clamp(fp * 4) });
+    c.restore();
+  }
+  // NICE! on a few beats (the app says it when a rep lands on the beat)
+  for (const b of [1, 2, 2.5]) {
+    const p = P(u, b, b + .45); if (p <= 0 || p >= 1) continue;
+    const e = E.outBack(P(u, b, b + .14), 3), x = IX + 210 + (b === 2 ? -40 : 0), y = IY - 250 - 46 * E.outCubic(p);
+    c.save(); c.translate(x, y); c.rotate(-.12); c.scale(e, e); c.globalAlpha = 1 - E.inQuad(P(p, .6, 1));
+    setFont(c, 900, 66, FT.en, 1); c.textAlign = 'center';
+    c.fillStyle = '#2A1410'; c.fillText('NICE!', 5, 5);
+    c.fillStyle = COL.danY; c.fillText('NICE!', 0, 0);
+    c.restore();
+  }
+  appText(c, u, { idx: 5, name: 'ダントレ', mode: 'beat', accent: COL.dan,
+    desc: ['カメラが回数を数える筋トレで、', '自分のダンサーがブレイキンの技を覚えて踊りだす'] });
+}
+
 // ═════════════════════════ SCENE 6 — THE ATELIER (10–12.5s; drawn at t - 2 since v3) ═════════════════════════
 const STATEMENT = [['小さな', 'アトリエ', 'から、'], ['毎日の'], ['「楽しい」', 'を、'], ['ひとつずつ。']];
 function s6(c, t) {
@@ -638,7 +725,7 @@ function s6(c, t) {
       });
     });
     // stats
-    const stats = [[4, 2, '', 'APPS'], [2, 2, '', 'PLATFORMS'], [26, 2, "'", 'SINCE 2026']];
+    const stats = [[5, 2, '', 'APPS'], [2, 2, '', 'PLATFORMS'], [26, 2, "'", 'SINCE 2026']];
     stats.forEach(([n, pad, pre, label], i) => {
       const e = E.outExpo(P(v, .9 + i * .1, 1.7 + i * .1)), x = 170 + i * 230, y = 850;
       c.save(); c.globalAlpha *= clamp(e * 3);
@@ -703,9 +790,9 @@ function endCard(c, t) {
     c.fillStyle = COL.fg; c.fillText(ch.ch, cx0 + ch.x, 660 + (1 - e) * 18); c.restore();
   });
   // app icons
-  [IMG.ic1, IMG.ic2, IMG.ic3, IMG.ic4].forEach((im, i) => {
+  [IMG.ic1, IMG.ic2, IMG.ic3, IMG.ic4, IMG.ic5].forEach((im, i) => {
     const e = E.outBack(P(w, 1.4 + i * .08, 1.8 + i * .08), 2.4);
-    if (e > 0) iconCard(c, im, CX + (i - 1.5) * 140, 790 + (1 - clamp(e)) * 40, 96, { sx: e, sy: e });
+    if (e > 0) iconCard(c, im, CX + (i - 2) * 140, 790 + (1 - clamp(e)) * 40, 96, { sx: e, sy: e });
   });
   const ce = E.outCubic(P(w, 1.7, 2.1));
   setFont(c, 500, 26, FT.en, 4); c.fillStyle = COL.muted; c.globalAlpha = ce; c.textAlign = 'center';
@@ -746,9 +833,9 @@ function pixelDissolve(c, t) {
   c.clip(); c.drawImage(sc2, 0, 0); c.restore();
 }
 
-// passbook rows: the next scene is written in row by row, alternating from the left and the right
+// passbook rows: the next scene (v4: ダントレ) is written in row by row, alternating from the left and the right
 function ledgerWipe(c, t) {
-  ctx2.save(); s6(ctx2, t - 2); ctx2.restore();
+  ctx2.save(); app5(ctx2, t); ctx2.restore();
   const n = 8, bh = H / n, edges = [];
   c.save(); c.beginPath();
   for (let i = 0; i < n; i++) {
@@ -762,10 +849,26 @@ function ledgerWipe(c, t) {
   c.restore();
 }
 
+// v4: equalizer columns rise from the floor and carry the atelier in
+function eqWipe(c, t) {
+  ctx2.save(); s6(ctx2, t - 4); ctx2.restore();
+  const n = 16, cw = W / n, caps = [];
+  c.save(); c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const d = h2(i, 5) * .12, e = E.inOutQuart(P(t, 13.7 + d, 13.98 + d)), h = H * e;
+    if (h > 0) c.rect(i * cw - 1, H - h, cw + 2, h);
+    if (e > 0 && e < 1) caps.push([i * cw, H - h, i]);
+  }
+  c.clip(); c.drawImage(sc2, 0, 0); c.restore();
+  c.save(); c.shadowColor = 'rgba(255,190,100,.9)'; c.shadowBlur = 24;
+  for (const [x, y, i] of caps) { c.fillStyle = i % 3 ? COL.lamp : COL.dan; c.fillRect(x + 8, y - 4, cw - 16, 8); }
+  c.restore();
+}
+
 // v3.1: each app scene holds HOLD seconds longer. The scene functions keep their original timings,
 // so every scene after app k is drawn at (t - k * HOLD); transitions get the time of the scene they lead into.
 function render(c, t) {
-  const t1 = t - HOLD, t2 = t - 2 * HOLD, t3 = t - 3 * HOLD, t4 = t - 4 * HOLD;
+  const t1 = t - HOLD, t2 = t - 2 * HOLD, t3 = t - 3 * HOLD, t4 = t - 4 * HOLD, t5 = t - 5 * HOLD;
   c.save();
   if (t < 2) s1(c, t);
   else if (t < 3.92) { s2(c, t); if (t >= 3.6) barsCover(c, t); }
@@ -781,23 +884,26 @@ function render(c, t) {
   }
   else if (t4 < 11.72) app4(c, t3);
   else if (t4 < 12.16) { app4(c, t3); ledgerWipe(c, t4); }
-  else if (t4 < 14.36) s6(c, t4 - 2);
-  else if (t4 < 14.72) {
-    s6(c, t4 - 2);
-    const r = 1150 * E.outExpo(P(t4, 14.36, 14.72));
-    c.save(); c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.clip(); endCard(c, t4 - 2); c.restore();
-    c.strokeStyle = `rgba(255,200,121,${.6 * (1 - P(t4, 14.36, 14.72))})`; c.lineWidth = 3; c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.stroke();
+  else if (t5 < 13.7) app5(c, t4);
+  else if (t5 < 14.16) { app5(c, t4); eqWipe(c, t5); }
+  else if (t5 < 16.36) s6(c, t5 - 4);
+  else if (t5 < 16.72) {
+    s6(c, t5 - 4);
+    const r = 1150 * E.outExpo(P(t5, 16.36, 16.72));
+    c.save(); c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.clip(); endCard(c, t5 - 4); c.restore();
+    c.strokeStyle = `rgba(255,200,121,${.6 * (1 - P(t5, 16.36, 16.72))})`; c.lineWidth = 3; c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.stroke();
   }
-  else endCard(c, t4 - 2);
-  if (t >= 2 && t4 < 12) dust(c, t, .7);
+  else endCard(c, t5 - 4);
+  if (t >= 2 && t5 < 14) dust(c, t, .7);
   c.restore();
 }
 
 // ───────── HUD (drawn sharp, after motion blur) ─────────
 const SCENES = [[0, '00 — LIGHTS ON'], [2, '01 — CONCEPT'], [3.92, '02 — FLOOR No.01 / しのばせトーク'], [6.05 + HOLD, '03 — FLOOR No.02 / おえかき探偵団'],
-  [8.12 + 2 * HOLD, '04 — FLOOR No.03 / のぼるひと'], [10.0 + 3 * HOLD, '05 — FLOOR No.04 / おうちルール'], [12.0 + 4 * HOLD, '06 — ATELIER'], [14.5 + 4 * HOLD, '']];
+  [8.12 + 2 * HOLD, '04 — FLOOR No.03 / のぼるひと'], [10.0 + 3 * HOLD, '05 — FLOOR No.04 / おうちルール'],
+  [12.0 + 4 * HOLD, '06 — FLOOR No.05 / ダントレ'], [14.0 + 5 * HOLD, '07 — ATELIER'], [16.5 + 5 * HOLD, '']];
 function hud(c, t, f) {
-  const a = .75 * E.outCubic(P(t, .45, .8)), fade = 1 - P(t, 14.4 + 4 * HOLD, 14.7 + 4 * HOLD);
+  const a = .75 * E.outCubic(P(t, .45, .8)), fade = 1 - P(t, 16.4 + 5 * HOLD, 16.7 + 5 * HOLD);
   const M = 56, Lb = 30;
   c.save(); c.strokeStyle = `rgba(205,168,98,${a * .6})`; c.lineWidth = 2; c.beginPath();
   for (const [x, y, sx, sy] of [[M, M, 1, 1], [W - M, M, -1, 1], [M, H - M, 1, -1], [W - M, H - M, -1, -1]]) {
@@ -844,11 +950,12 @@ function drawFrame(f, sub = SUB) {
 
 async function init() {
   await Promise.all([loadImg('dio', '../assets/hero-diorama.jpg'), loadImg('ic1', '../assets/shinobase-talk-icon.png'),
-    loadImg('ic2', '../assets/oekaki-tanteidan-icon.png'), loadImg('ic3', '../assets/noboruhito-icon.png'), loadImg('ic4', '../assets/ouchi-rule-icon.png')]);
-  const jp = 'つくることで、もっと楽しく。しのばせトークおえかき探偵団のぼるひとおうちルールスマホ1台で遊べる、言葉当てパーティーゲームヒントを頼りに絵を描いて、みんなでお題を推理する新感覚パーティーゲームどこまで高く登れるかに挑む、シンプル操作のタワークライムゲーム家のルールと毎日のやるべきことを習慣にする、親子のおこづかい帳よくできましたざんだか小さなアトリエから、毎日の「楽しい」を、ひとつずつ。' + WORDS.join('') + LEDGER.join('') + '—×·／';
+    loadImg('ic2', '../assets/oekaki-tanteidan-icon.png'), loadImg('ic3', '../assets/noboruhito-icon.png'), loadImg('ic4', '../assets/ouchi-rule-icon.png'),
+    loadImg('ic5', '../assets/dantre-icon.png')]);
+  const jp = 'つくることで、もっと楽しく。しのばせトークおえかき探偵団のぼるひとおうちルールスマホ1台で遊べる、言葉当てパーティーゲームヒントを頼りに絵を描いて、みんなでお題を推理する新感覚パーティーゲームどこまで高く登れるかに挑む、シンプル操作のタワークライムゲーム家のルールと毎日のやるべきことを習慣にする、親子のおこづかい帳よくできましたざんだかダントレカメラが回数を数える筋トレで、自分のダンサーがブレイキンの技を覚えて踊りだすスクワット小さなアトリエから、毎日の「楽しい」を、ひとつずつ。' + WORDS.join('') + LEDGER.join('') + '—×·／';
   await Promise.all([
-    document.fonts.load('900 100px "Outfit"', 'APPDEVELOMNTtkc-works0123456789\''), document.fonts.load('800 100px "Outfit"', 'No.0123'),
-    document.fonts.load('700 100px "Outfit"', 'App Store Google Play'), document.fonts.load('600 100px "Outfit"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ·—'),
+    document.fonts.load('900 100px "Outfit"', 'APPDEVELOMNTtkc-works0123456789\'NICE!' + MOVES_LINE), document.fonts.load('800 100px "Outfit"', 'No.012345 REP'),
+    document.fonts.load('700 100px "Outfit"', 'App Store Google PlayREC'), document.fonts.load('600 100px "Outfit"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ·—'),
     document.fonts.load('500 100px "Outfit"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./'),
     document.fonts.load('900 100px "Zen Kaku Gothic New"', jp), document.fonts.load('700 100px "Zen Kaku Gothic New"', jp), document.fonts.load('500 100px "Zen Kaku Gothic New"', jp),
     document.fonts.load('400 100px "DotGothic16"', 'のぼるひと▲m0123456789'),
