@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(p, (e, d) => {
     if (e) { res.writeHead(404); return res.end(); }
     const ext = path.extname(p);
-    res.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.css': 'text/css', '.woff2': 'font/woff2' }[ext] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css', '.woff2': 'font/woff2' }[ext] || 'application/octet-stream' });
     res.end(d);
   });
 });

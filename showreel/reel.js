@@ -1,12 +1,14 @@
 'use strict';
-// ───────────────────────── tkc-works SHOWREEL 2026 (v4: atelier edition + おうちルール + ダントレ) ─────────────────────────
-// 24s (v3.1 の 21 秒に FLOOR No.05 を足した) / 1920x1080 / 60fps. Fully deterministic: render(t) is a pure function of time.
+// ───────────────────────── tkc-works SHOWREEL 2026 (v5: atelier edition + おうちルール + ダントレ + からだ感覚ラボ) ─────────────────────────
+// 27s (v4 の 24 秒に FLOOR No.06 を足した) / 1920x1080 / 60fps. Fully deterministic: render(t) is a pure function of time.
 // World: the renewed tkc-works.net — a dark atelier lit by warm lamps, brass plates, cream type.
 // v3: FLOOR No.04 おうちルール (10–12s) を追加。ATELIER 以降は 2 秒うしろへ（s6 / endCard には t - 2 を渡す）
 // v3.1: 各アプリの場面を HOLD 秒ずつ長くした（render() の時間割を参照）。HOLD は 0.5 の倍数にする（音楽の 1 拍＝0.5 秒に合わせる）
 // v4: FLOOR No.05 ダントレ (12–14s on the v3 timeline) を おうちルールのあとに足した。ATELIER 以降はさらに 2 + HOLD 秒うしろへ（s6 / endCard には t5 - 4 を渡す）
+// v5: FLOOR No.06 からだ感覚ラボ (14–16s) を ダントレのあとに足した。ATELIER 以降はさらに 2 + HOLD 秒うしろへ（s6 / endCard には t6 - 6 を渡す）
+const LAB_SOON = true;   // からだ感覚ラボが両ストアで公開されたら false に（COMING SOON の札 → ストアの2つ、APPS 5 → 6）
 const HOLD = 1;
-const W = 1920, H = 1080, FPS = 60, DUR = 19 + 5 * HOLD, CX = W / 2, CY = H / 2, TAU = Math.PI * 2;
+const W = 1920, H = 1080, FPS = 60, DUR = 21 + 6 * HOLD, CX = W / 2, CY = H / 2, TAU = Math.PI * 2;
 const QS = new URLSearchParams(location.search);
 const SUB = +(QS.get('sub') || 5);      // motion-blur sub-samples
 const SHUTTER = 0.5;                    // 180° shutter
@@ -22,6 +24,7 @@ const COL = {
   lamp: '#FFC879', amber: '#E8A55A', brass: '#CDA862', brassHi: '#EBD198', brassLo: '#8C6C34', wood: '#9A6236',
   shu: '#E8492A', // おうちルールのハンコの朱
   dan: '#E5322B', danY: '#FFD23C', // ダントレのアイコンの赤と、ネームタグの金
+  lab: '#FF6F91', // からだ感覚ラボのフラスコの液体
 };
 const FT = {
   en: '"Outfit", "Zen Kaku Gothic New", sans-serif', jp: '"Zen Kaku Gothic New", sans-serif', dot: '"DotGothic16", monospace',
@@ -310,6 +313,15 @@ function appText(c, u, o) {
       c.fillStyle = o.accent; c.fillText(ch.ch, X + ch.x + 7, NB + 7);
       c.fillStyle = COL.fg; c.fillText(ch.ch, X + ch.x, NB); c.restore();
     });
+  } else if (o.mode === 'bubble') {
+    // each character floats up like a bubble, overshoots and settles with a wobble
+    L.chars.forEach((ch, i) => {
+      const st = .16 + i * .07, p = P(u, st, st + .5); if (p <= 0) return;
+      const e = E.outBack(p, 2.2), j = Math.sin(p * Math.PI * 4) * (1 - p) * .14, cx = X + ch.x + ch.w / 2, cy = NB - NS * .38;
+      c.save(); c.globalAlpha = clamp(p * 5); c.translate(cx + Math.sin(p * 7 + i) * 16 * (1 - p), cy + (1 - e) * 150); c.scale(clamp(e, 0, 1.3) * (1 + j), clamp(e, 0, 1.3) * (1 - j)); c.translate(-cx, -cy);
+      c.fillStyle = o.accent; c.fillText(ch.ch, X + ch.x + 6, NB + 6);
+      c.fillStyle = COL.fg; c.fillText(ch.ch, X + ch.x, NB); c.restore();
+    });
   } else if (o.mode === 'step') {
     L.chars.forEach((ch, i) => {
       const st = .22 + i * (1 / 12); if (o.uq < st) return;
@@ -338,6 +350,15 @@ function appText(c, u, o) {
     c.globalAlpha = e; c.fillStyle = COL.muted; c.fillText(line, X, 530 + i * 54 + (1 - e) * 28);
   });
   c.globalAlpha = 1;
+  if (o.soon) { // not on the stores yet: the site's dashed 「COMING SOON 近日公開」 pill
+    const y = 530 + o.desc.length * 54 + 62, e = E.outBack(P(u, .55, .9), 2.2); if (e <= 0) return;
+    setFont(c, 800, 22, FT.en, 3); const w1 = c.measureText('COMING SOON').width;
+    setFont(c, 700, 22, FT.jp, 1); const w2 = c.measureText('近日公開').width, w = w1 + w2 + 12 + 64;
+    c.save(); c.translate(X + w / 2, y); c.scale(e, e); c.strokeStyle = COL.brass; c.fillStyle = COL.brass; c.lineWidth = 2; c.setLineDash([7, 5]);
+    rrect(c, -w / 2, -28, w, 56, 28); c.stroke(); c.setLineDash([]);
+    c.fillText('近日公開', -w / 2 + 32 + w1 + 12, 8); setFont(c, 800, 22, FT.en, 3); c.fillText('COMING SOON', -w / 2 + 32, 8); c.restore();
+    return;
+  }
   // store pills (as on the site)
   setFont(c, 700, 22, FT.en, 1);
   let tx = X; const ty = 530 + o.desc.length * 54 + 34;
@@ -692,6 +713,89 @@ function app5(c, t) {
     desc: ['カメラが回数を数える筋トレで、', '自分のダンサーがブレイキンの技を覚えて踊りだす'] });
 }
 
+// ═════════════════════════ APP 6 — からだ感覚ラボ (14–16s on the v3 timeline; v5) ═════════════════════════
+// the average score climbs, and on every eighth note the flask gives birth to the next creature, up to the rare alien
+const LAB_GAMES = ['丸', 'まっすぐ', '広さ', '時間', '角度', '長さ', '真ん中', '水注ぎ', '数', '色', 'かたむき', '速さ', 'リズム', '半分', '音の高さ'];
+const LAB_BUB = (() => { const r = rng(17); return LAB_GAMES.map((w, i) => ({ w, x: 90 + ((i * 7) % 15) / 14 * (W - 180) + (r() - .5) * 60, y: r() * (H + 300), r: 62 + r() * 46, sp: 90 + r() * 90, ph: r() * TAU })); })();
+const LAB = [['ミジンコ', 12, '#B9E3E8'], ['オタマジャクシ', 38, '#8A9BD6'], ['カエル', 57, '#8FD18A'], ['サル', 72, '#E0A46A'], ['ヒト', 86, '#F6C1A0'], ['宇宙人', 98, '#B49CF0']];
+const LAB_T0 = .75, LAB_DT = .25;   // the first birth, and one every eighth note after it
+function app6(c, t) {
+  const u = t - 14, IX = 500, CYC = 412, RAD = 212;
+  atelierBg(c, W * .26, -H * .1, 1.15);
+  // the 15 games drift up inside bubbles
+  c.textAlign = 'center'; c.lineWidth = 2;
+  for (const b of LAB_BUB) {
+    const y = ((b.y - u * b.sp) % (H + 300) + H + 300) % (H + 300) - 150, x = b.x + Math.sin(u * 1.6 + b.ph) * 16;
+    c.strokeStyle = 'rgba(255,236,210,.075)'; c.beginPath(); c.arc(x, y, b.r, 0, TAU); c.stroke();
+    c.beginPath(); c.arc(x, y, b.r * .8, 3.6, 4.4); c.stroke();
+    setFont(c, 700, b.r * .36, FT.jp); c.fillStyle = 'rgba(246,240,230,.07)'; c.fillText(b.w, x, y + b.r * .13);
+  }
+  c.textAlign = 'left';
+  floorCard(c, u);
+  const n = u < LAB_T0 ? -1 : Math.min(5, Math.floor((u - LAB_T0) / LAB_DT + 1e-6)), tb = LAB_T0 + n * LAB_DT, rare = n === 5;
+  // average score (top right), like the counters on the other floors
+  const from = n > 0 ? LAB[n - 1][1] : 0, avg = n < 0 ? 0 : Math.round(lerp(from, LAB[n][1], E.outCubic(P(u, tb, tb + .2))));
+  c.textAlign = 'right';
+  setFont(c, 800, 46, FT.en, 1); c.fillStyle = COL.lamp; const vs = String(avg).padStart(2, '0'); c.fillText(vs, 1700, 262);
+  setFont(c, 700, 24, FT.jp, 4); c.fillStyle = COL.dim; c.fillText('平均点', 1700 - 84, 258);
+  c.textAlign = 'left';
+  c.fillStyle = COL.line; c.fillRect(1700 - 230, 280, 230, 6);
+  c.fillStyle = COL.lab; c.fillRect(1700 - 230, 280, 230 * avg / 100, 6);
+  // the icon: bubbles up, knocks, squeezes, then steps down to make room for what comes out of it
+  const up = E.outBack(P(u, 0, .4), 1.7), dn = E.outBack(P(u, LAB_T0 - .06, LAB_T0 + .14), 1.4), sqz = E.inQuad(P(u, .55, LAB_T0)) * (1 - P(u, LAB_T0, LAB_T0 + .08));
+  const wob = u > .36 && u < LAB_T0 ? Math.sin((u - .36) * 62) * lerp(.05, .15, P(u, .36, LAB_T0)) : 0;
+  const kick = n >= 0 ? Math.exp(-(((u - tb) / .07) ** 2)) : 0;
+  const isz = lerp(420, 200, dn), iy = lerp(lerp(1300, 540, up), 800, dn);
+  lampGlow(c, IX, n < 0 ? iy : CYC, 460, .16 * clamp(u * 4));
+  // the disc: the app's own sky, turning lavender with rays for the alien
+  if (n >= 0) {
+    const d = n === 0 ? E.outBack(P(u, LAB_T0, LAB_T0 + .24), 1.8) : 1 + .05 * kick;
+    c.save(); c.translate(IX, CYC); c.scale(d, d);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 60; c.shadowOffsetY = 26; c.fillStyle = '#DFF3FF'; c.beginPath(); c.arc(0, 0, RAD, 0, TAU); c.fill(); c.restore();
+    if (rare) {
+      const g = E.outExpo(P(u, tb, tb + .4));
+      c.save(); c.beginPath(); c.arc(0, 0, RAD, 0, TAU); c.clip();
+      c.fillStyle = '#CBB8FF'; c.beginPath(); c.arc(0, 0, RAD * g, 0, TAU); c.fill();
+      c.globalAlpha = .45 * g; c.fillStyle = '#fff'; c.rotate((u - tb) * .5);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - .13) * 300, Math.sin(a - .13) * 300); c.lineTo(Math.cos(a + .13) * 300, Math.sin(a + .13) * 300); c.closePath(); c.fill(); }
+      c.restore();
+    }
+    c.restore();
+    for (let k = 0; k <= n; k++) {
+      const b = LAB_T0 + k * LAB_DT, p = P(u, b, b + (k === 5 ? .7 : .4)); if (p <= 0 || p >= 1) continue;
+      c.save(); c.globalAlpha = .75 * (1 - p); c.strokeStyle = LAB[k][2]; c.lineWidth = 12 * (1 - p);
+      c.beginPath(); c.arc(IX, CYC, lerp(RAD, RAD + (k === 5 ? 210 : 80), E.outExpo(p)), 0, TAU); c.stroke(); c.restore();
+    }
+  }
+  if (up > 0) {
+    c.save(); c.translate(IX, iy + isz / 2); c.rotate(wob); c.scale(1 + .1 * sqz + .06 * kick, 1 - .12 * sqz - .07 * kick);
+    iconCard(c, IMG.ic6, 0, -isz / 2, isz); c.restore();
+  }
+  if (n >= 0) {
+    // out of the flask: small, from below, then a jelly wobble
+    const q = P(u, tb, tb + (rare ? .5 : .2)), e = E.outBack(q, rare ? 3 : 2), j = Math.sin(q * Math.PI * 3) * (1 - q) * .1;
+    const bob = rare ? Math.sin((u - tb) * 5) * 7 * q : 0, sz = rare ? 430 : 390;
+    c.save(); c.translate(IX, CYC + sz * .42 + (1 - clamp(e)) * 130 + bob); c.scale(e * (1 + j), e * (1 - j));
+    c.drawImage(IMG['cr' + n], -sz / 2, -sz * .92, sz, sz); c.restore();
+    // splashes
+    for (let k = 0; k <= n; k++) {
+      const b = LAB_T0 + k * LAB_DT, big = k === 5, p = P(u, b, b + (big ? .8 : .42)); if (p <= 0 || p >= 1) continue;
+      const m = big ? 26 : 9, x = E.outCubic(p);
+      for (let i = 0; i < m; i++) {
+        const a = (i + (i % 3) * .25) / m * TAU + k, far = RAD * .8 + (big ? 130 : 50) + ((i * 53) % 90), r = (6 + (i * 7) % 9) * (1 - .4 * p);
+        c.globalAlpha = Math.min(1, (1 - p) * 3); c.fillStyle = [big ? '#FFD23F' : LAB[k][2], '#FFFFFF', COL.lab][i % 3];
+        c.beginPath(); c.arc(IX + Math.cos(a) * lerp(RAD * .8, far, x), CYC + Math.sin(a) * lerp(RAD * .8, far, x) + 90 * p * p, r, 0, TAU); c.fill();
+      }
+      c.globalAlpha = 1;
+    }
+    // its name
+    setFont(c, 900, 34, FT.jp, 2); c.textAlign = 'center'; c.fillStyle = rare ? COL.lamp : COL.fg;
+    c.save(); c.globalAlpha = P(u, LAB_T0 + .06, LAB_T0 + .14); c.translate(IX, 672); const s = 1 + .16 * kick; c.scale(s, s); c.fillText(LAB[n][0] + '的な何か', 0, 0); c.restore(); c.textAlign = 'left';
+  }
+  appText(c, u, { idx: 6, name: 'からだ感覚ラボ', mode: 'bubble', accent: COL.lab, soon: LAB_SOON,
+    desc: ['自分の感覚だけでピタリをねらう15のミニゲーム。', '平均点で、不思議な生き物が生まれる'] });
+}
+
 // ═════════════════════════ SCENE 6 — THE ATELIER (10–12.5s; drawn at t - 2 since v3) ═════════════════════════
 const STATEMENT = [['小さな', 'アトリエ', 'から、'], ['毎日の'], ['「楽しい」', 'を、'], ['ひとつずつ。']];
 function s6(c, t) {
@@ -725,7 +829,7 @@ function s6(c, t) {
       });
     });
     // stats
-    const stats = [[5, 2, '', 'APPS'], [2, 2, '', 'PLATFORMS'], [26, 2, "'", 'SINCE 2026']];
+    const stats = [[LAB_SOON ? 5 : 6, 2, '', 'APPS'], [2, 2, '', 'PLATFORMS'], [26, 2, "'", 'SINCE 2026']];
     stats.forEach(([n, pad, pre, label], i) => {
       const e = E.outExpo(P(v, .9 + i * .1, 1.7 + i * .1)), x = 170 + i * 230, y = 850;
       c.save(); c.globalAlpha *= clamp(e * 3);
@@ -790,9 +894,9 @@ function endCard(c, t) {
     c.fillStyle = COL.fg; c.fillText(ch.ch, cx0 + ch.x, 660 + (1 - e) * 18); c.restore();
   });
   // app icons
-  [IMG.ic1, IMG.ic2, IMG.ic3, IMG.ic4, IMG.ic5].forEach((im, i) => {
+  [IMG.ic1, IMG.ic2, IMG.ic3, IMG.ic4, IMG.ic5, IMG.ic6].forEach((im, i) => {
     const e = E.outBack(P(w, 1.4 + i * .08, 1.8 + i * .08), 2.4);
-    if (e > 0) iconCard(c, im, CX + (i - 2) * 140, 790 + (1 - clamp(e)) * 40, 96, { sx: e, sy: e });
+    if (e > 0) iconCard(c, im, CX + (i - 2.5) * 134, 790 + (1 - clamp(e)) * 40, 96, { sx: e, sy: e });
   });
   const ce = E.outCubic(P(w, 1.7, 2.1));
   setFont(c, 500, 26, FT.en, 4); c.fillStyle = COL.muted; c.globalAlpha = ce; c.textAlign = 'center';
@@ -849,9 +953,9 @@ function ledgerWipe(c, t) {
   c.restore();
 }
 
-// v4: equalizer columns rise from the floor and carry the atelier in
+// v4: equalizer columns rise from the floor and carry the next scene in (v5: からだ感覚ラボ)
 function eqWipe(c, t) {
-  ctx2.save(); s6(ctx2, t - 4); ctx2.restore();
+  ctx2.save(); app6(ctx2, t); ctx2.restore();
   const n = 16, cw = W / n, caps = [];
   c.save(); c.beginPath();
   for (let i = 0; i < n; i++) {
@@ -865,10 +969,22 @@ function eqWipe(c, t) {
   c.restore();
 }
 
+// v5: the flask's liquid rises, waves and all, and the atelier comes up with it
+function liquidWipe(c, t) {
+  ctx2.save(); s6(ctx2, t - 6); ctx2.restore();
+  const y0 = lerp(H + 130, -170, E.inOutCubic(P(t, 15.68, 16.14)));
+  const wave = (x, k) => y0 + k + 26 * Math.sin(x / 210 + t * 9) + 12 * Math.sin(x / 83 - t * 13);
+  const edge = (k, close) => { c.beginPath(); for (let x = -20; x <= W + 20; x += 20) x < 0 ? c.moveTo(x, wave(x, k)) : c.lineTo(x, wave(x, k)); if (close) { c.lineTo(W + 20, H + 400); c.lineTo(-20, H + 400); c.closePath(); } };
+  c.save(); edge(0, true); c.fillStyle = COL.lab; c.fill(); c.restore();
+  c.save(); edge(92, true); c.clip(); c.drawImage(sc2, 0, 0); c.restore();
+  c.save(); c.strokeStyle = '#FFD3DE'; c.lineWidth = 7; edge(0); c.stroke(); c.restore();
+  for (let i = 0; i < 26; i++) { const x = h2(i, 21) * W, r = 7 + 17 * h2(i, 22), y = wave(x, 46 - 170 * h2(i, 23)); c.fillStyle = i % 3 ? COL.lab : '#FFD3DE'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+}
+
 // v3.1: each app scene holds HOLD seconds longer. The scene functions keep their original timings,
 // so every scene after app k is drawn at (t - k * HOLD); transitions get the time of the scene they lead into.
 function render(c, t) {
-  const t1 = t - HOLD, t2 = t - 2 * HOLD, t3 = t - 3 * HOLD, t4 = t - 4 * HOLD, t5 = t - 5 * HOLD;
+  const t1 = t - HOLD, t2 = t - 2 * HOLD, t3 = t - 3 * HOLD, t4 = t - 4 * HOLD, t5 = t - 5 * HOLD, t6 = t - 6 * HOLD;
   c.save();
   if (t < 2) s1(c, t);
   else if (t < 3.92) { s2(c, t); if (t >= 3.6) barsCover(c, t); }
@@ -886,24 +1002,26 @@ function render(c, t) {
   else if (t4 < 12.16) { app4(c, t3); ledgerWipe(c, t4); }
   else if (t5 < 13.7) app5(c, t4);
   else if (t5 < 14.16) { app5(c, t4); eqWipe(c, t5); }
-  else if (t5 < 16.36) s6(c, t5 - 4);
-  else if (t5 < 16.72) {
-    s6(c, t5 - 4);
-    const r = 1150 * E.outExpo(P(t5, 16.36, 16.72));
-    c.save(); c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.clip(); endCard(c, t5 - 4); c.restore();
-    c.strokeStyle = `rgba(255,200,121,${.6 * (1 - P(t5, 16.36, 16.72))})`; c.lineWidth = 3; c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.stroke();
+  else if (t6 < 15.68) app6(c, t5);
+  else if (t6 < 16.16) { app6(c, t5); liquidWipe(c, t6); }
+  else if (t6 < 18.36) s6(c, t6 - 6);
+  else if (t6 < 18.72) {
+    s6(c, t6 - 6);
+    const r = 1150 * E.outExpo(P(t6, 18.36, 18.72));
+    c.save(); c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.clip(); endCard(c, t6 - 6); c.restore();
+    c.strokeStyle = `rgba(255,200,121,${.6 * (1 - P(t6, 18.36, 18.72))})`; c.lineWidth = 3; c.beginPath(); c.arc(CX, CY, r, 0, TAU); c.stroke();
   }
-  else endCard(c, t5 - 4);
-  if (t >= 2 && t5 < 14) dust(c, t, .7);
+  else endCard(c, t6 - 6);
+  if (t >= 2 && t6 < 16) dust(c, t, .7);
   c.restore();
 }
 
 // ───────── HUD (drawn sharp, after motion blur) ─────────
 const SCENES = [[0, '00 — LIGHTS ON'], [2, '01 — CONCEPT'], [3.92, '02 — FLOOR No.01 / しのばせトーク'], [6.05 + HOLD, '03 — FLOOR No.02 / おえかき探偵団'],
   [8.12 + 2 * HOLD, '04 — FLOOR No.03 / のぼるひと'], [10.0 + 3 * HOLD, '05 — FLOOR No.04 / おうちルール'],
-  [12.0 + 4 * HOLD, '06 — FLOOR No.05 / ダントレ'], [14.0 + 5 * HOLD, '07 — ATELIER'], [16.5 + 5 * HOLD, '']];
+  [12.0 + 4 * HOLD, '06 — FLOOR No.05 / ダントレ'], [14.0 + 5 * HOLD, '07 — FLOOR No.06 / からだ感覚ラボ'], [16.0 + 6 * HOLD, '08 — ATELIER'], [18.5 + 6 * HOLD, '']];
 function hud(c, t, f) {
-  const a = .75 * E.outCubic(P(t, .45, .8)), fade = 1 - P(t, 16.4 + 5 * HOLD, 16.7 + 5 * HOLD);
+  const a = .75 * E.outCubic(P(t, .45, .8)), fade = 1 - P(t, 18.4 + 6 * HOLD, 18.7 + 6 * HOLD);
   const M = 56, Lb = 30;
   c.save(); c.strokeStyle = `rgba(205,168,98,${a * .6})`; c.lineWidth = 2; c.beginPath();
   for (const [x, y, sx, sy] of [[M, M, 1, 1], [W - M, M, -1, 1], [M, H - M, 1, -1], [W - M, H - M, -1, -1]]) {
@@ -951,10 +1069,11 @@ function drawFrame(f, sub = SUB) {
 async function init() {
   await Promise.all([loadImg('dio', '../assets/hero-diorama.jpg'), loadImg('ic1', '../assets/shinobase-talk-icon.png'),
     loadImg('ic2', '../assets/oekaki-tanteidan-icon.png'), loadImg('ic3', '../assets/noboruhito-icon.png'), loadImg('ic4', '../assets/ouchi-rule-icon.png'),
-    loadImg('ic5', '../assets/dantre-icon.png')]);
-  const jp = 'つくることで、もっと楽しく。しのばせトークおえかき探偵団のぼるひとおうちルールスマホ1台で遊べる、言葉当てパーティーゲームヒントを頼りに絵を描いて、みんなでお題を推理する新感覚パーティーゲームどこまで高く登れるかに挑む、シンプル操作のタワークライムゲーム家のルールと毎日のやるべきことを習慣にする、親子のおこづかい帳よくできましたざんだかダントレカメラが回数を数える筋トレで、自分のダンサーがブレイキンの技を覚えて踊りだすスクワット小さなアトリエから、毎日の「楽しい」を、ひとつずつ。' + WORDS.join('') + LEDGER.join('') + '—×·／';
+    loadImg('ic5', '../assets/dantre-icon.png'), loadImg('ic6', '../assets/karada-lab-icon.png'),
+    ...LAB.map((_, i) => loadImg('cr' + i, `karada/creature-${i}.svg`))]);
+  const jp = 'つくることで、もっと楽しく。しのばせトークおえかき探偵団のぼるひとおうちルールスマホ1台で遊べる、言葉当てパーティーゲームヒントを頼りに絵を描いて、みんなでお題を推理する新感覚パーティーゲームどこまで高く登れるかに挑む、シンプル操作のタワークライムゲーム家のルールと毎日のやるべきことを習慣にする、親子のおこづかい帳よくできましたざんだかダントレカメラが回数を数える筋トレで、自分のダンサーがブレイキンの技を覚えて踊りだすスクワットからだ感覚ラボ自分の感覚だけでピタリをねらう15のミニゲーム。平均点で、不思議な生き物が生まれる的な何か近日公開小さなアトリエから、毎日の「楽しい」を、ひとつずつ。' + WORDS.join('') + LEDGER.join('') + LAB_GAMES.join('') + LAB.map(l => l[0]).join('') + '—×·／';
   await Promise.all([
-    document.fonts.load('900 100px "Outfit"', 'APPDEVELOMNTtkc-works0123456789\'NICE!' + MOVES_LINE), document.fonts.load('800 100px "Outfit"', 'No.012345 REP'),
+    document.fonts.load('900 100px "Outfit"', 'APPDEVELOMNTtkc-works0123456789\'NICE!' + MOVES_LINE), document.fonts.load('800 100px "Outfit"', 'No.0123456789 REPCOMING SOON'),
     document.fonts.load('700 100px "Outfit"', 'App Store Google PlayREC'), document.fonts.load('600 100px "Outfit"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ·—'),
     document.fonts.load('500 100px "Outfit"', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-./'),
     document.fonts.load('900 100px "Zen Kaku Gothic New"', jp), document.fonts.load('700 100px "Zen Kaku Gothic New"', jp), document.fonts.load('500 100px "Zen Kaku Gothic New"', jp),

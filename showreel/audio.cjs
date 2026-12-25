@@ -4,9 +4,10 @@ const fs = require('fs');
 // warped by S(); the groove is laid out directly on the new timeline.
 const HOLD = 1;
 // v4: FLOOR No.05 ダントレ を おうちルールのあとに足した。v3 の時刻で 12.1 秒より後（ATELIER 以降）は、さらに 2 + HOLD 秒うしろへ
-const S = t => t + HOLD * (t < 5.6 ? 0 : t < 7.65 ? 1 : t < 9.65 ? 2 : t < 11.7 ? 3 : t < 12.1 ? 4 : 5) + (t < 12.1 ? 0 : 2);
+const S = t => t + HOLD * (t < 5.6 ? 0 : t < 7.65 ? 1 : t < 9.65 ? 2 : t < 11.7 ? 3 : t < 12.1 ? 4 : 6) + (t < 12.1 ? 0 : 4);
+// v5: FLOOR No.06 からだ感覚ラボ をダントレのあとに足した。ATELIER 以降はさらに 2 + HOLD 秒うしろへ
 let WARP = true;
-const SR = 48000, DUR = 19 + 5 * HOLD, N = SR * DUR;
+const SR = 48000, DUR = 21 + 6 * HOLD, N = SR * DUR;
 const L = new Float32Array(N), R = new Float32Array(N);
 const SL = new Float32Array(N), SR_ = new Float32Array(N); // reverb send
 let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -94,11 +95,12 @@ for (let i = 0; i < 6; i++) tick(.55 + i * .045, .8, -.5 + i * .2, 2200 + i * 15
 kick(1.0, .9); clap(1.0, .8); bass(1.0, .45, 33);
 for (let i = 0; i < 6; i++) tick(1.0 + i * .045, .7, .5 - i * .2, 1800 - i * 100);
 riser(1.2, .8, 1.1);
-// GROOVE 2.0 → 14.0 + 4·HOLD (v3: おうちルールの小節 E を足して、ATELIER の A に解決させる。v3.1: アプリの場面は 2 + HOLD 秒)
+// GROOVE 2.0 → 18.0 + 6·HOLD (v3: おうちルールの小節 E を足して、ATELIER の A に解決させる。v3.1: アプリの場面は 2 + HOLD 秒)
 // v4: A F C G Dm E A — おうちルールを Dm にして、ダントレの E(属七)から ATELIER の A に解決させる
-const roots = [45, 41, 36, 43, 38, 40, 45];
-const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67], [50, 53, 57, 60], [52, 56, 59, 62], [57, 60, 64, 69]];
-const segs = [2, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2];
+// v5: … E → F G → A。からだ感覚ラボの宇宙人が生まれる拍（場面の 2 秒目）で G に変わり、ATELIER の A に上がる
+const roots = [45, 41, 36, 43, 38, 40, 41, 43, 45];
+const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67], [50, 53, 57, 60], [52, 56, 59, 62], [53, 57, 60, 65], [55, 59, 62, 67], [57, 60, 64, 69]];
+const segs = [2, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2 + HOLD, 2, HOLD, 2];
 boom(2.0, .8);
 WARP = false;
 for (let k = 0, t0 = 2; k < segs.length; t0 += segs[k], k++) {
@@ -151,6 +153,22 @@ for (let i = 0; i < 8; i++) whoosh(11.72 + i * .028, .22, .28, true, i % 2 ? .6 
   riser(W5 - .1, .5, .5);
   WARP = true;
 }
+// からだ感覚ラボ (v5; final timeline: u = 0 at 14 + 5·HOLD): the flask bubbles up and rattles, a creature is born on
+// every eighth note, each a step higher, the alien gets the sparkle, then the liquid rises into the atelier
+{
+  WARP = false;
+  const A = 14 + 5 * HOLD, T0 = .75, DT = .25;
+  const bloop = (t0, f0, f1, g = 1, pan = 0, len = .16) => put(t0, len, (t, st) => { const x = t / len; st.p = (st.p || 0) + (f0 * Math.pow(f1 / f0, x)) / SR; return Math.sin(TAU * st.p) * Math.sin(Math.PI * Math.min(1, x * 1.02)) ** .6; }, { gain: .34 * g, pan, send: .35 });
+  bloop(A + .02, 180, 620, 1.1, -.3, .24); bloop(A + .16, 320, 900, .6, -.1); bloop(A + .27, 420, 1200, .5, -.4);
+  for (let i = 0; i < 8; i++) tick(A + .37 + i * .048, .35 + i * .06, i % 2 ? -.45 : -.15, 1900 + i * 90);   // the glass rattles
+  for (let i = 0; i < 7; i++) bloop(A + .18 + i * .07, 500 + i * 70, 900 + i * 120, .28, -.1 + i * .12, .09);  // the name
+  [60, 64, 67, 72, 76].forEach((m, k) => { const t = A + T0 + k * DT, f = mtof(m); bloop(t, f * .5, f * 1.5, 1, -.25, .15); pluck(t, m + 12, .55, -.2); tick(t, .5, .4, 2400 + k * 200); });
+  const Z = A + T0 + 5 * DT; boom(Z, .4); clap(Z, .8); bloop(Z, 300, 1500, 1.1, -.2, .26);
+  [83, 86, 91, 95, 98, 103].forEach((m, i) => pluck(Z + .03 + i * .06, m, .5, -.5 + i * .2));
+  const W6 = A + 1.68 + HOLD;   // the wipe: 15.68–16.14 on the v5 scene timeline (t6)
+  whoosh(W6, .5, 1.1, true); for (let i = 0; i < 10; i++) bloop(W6 + .02 + i * .042, 240 + i * 60, 520 + i * 130, .5, (i % 2 ? .6 : -.6), .11);
+  WARP = true;
+}
 // atelier (shifted +2s in v3): a soft pluck as each word of the statement lights up, then the count-up
 [69, 72, 76, 79, 81, 84, 79, 88].forEach((m, i) => pluck(12.15 + i * .14, m, .45, (i % 2 ? .35 : -.35)));
 for (let i = 0; i < 10; i++) tick(12.9 + i * .07, .35, (i % 3 - 1) * .4, 2400 + i * 60);
@@ -164,7 +182,7 @@ pluck(14.86, 81, .9);  // hyphen pop
 [0, 1, 2, 3, 4, 5, 6, 7].forEach(d => tick(14.92 + d * .055, .7, (d % 2 ? .5 : -.5), 1500 + d * 120));
 pad(14.4, 2.6, [45, 57, 64, 69, 71, 76], 1.6);
 bass(14.36, 2.4, 33, .8);
-[81, 84, 88, 91, 93].forEach((m, i) => pluck(15.9 + i * .08, m, .6, -1 + i * .5)); // one note per app icon as it pops in
+[81, 84, 88, 91, 93, 96].forEach((m, i) => pluck(15.9 + i * .08, m, .6, -1 + i * .4)); // one note per app icon as it pops in
 put(15.5, 1.5, (t, st) => { st.p = (st.p || 0) + 2637 / SR; return Math.sin(TAU * st.p) * .06 * Math.exp(-t * 1.5) * (1 + Math.sin(TAU * 6 * t)) * .5; }, { send: 1 });
 
 // ── reverb (Schroeder, per channel) ──
