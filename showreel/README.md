@@ -25,7 +25,7 @@ v4 でダントレを足したときは、おうちルールの後ろの帳簿�
 
 v5 でからだ感覚ラボ（`app6`）を足したときは、`eqWipe` の行き先を `app6` に変え、`app6` → ATELIER は液体が満ちるワイプ（`liquidWipe`）にした。ATELIER とエンドカードは `t6 - 6`（v3 の時刻）で呼んでいる。生き物の絵は `karada/creature-0〜5.svg`（アプリの絵を書き出したもの）。音は和音を …E → F・G（からだ感覚ラボ。宇宙人が生まれる拍で G）→ A にした。
 
-**からだ感覚ラボが両ストアで公開されたら**、`reel.js` の `LAB_SOON` を `false` にして書き出し直す（COMING SOON の札がストアの2つに変わり、ATELIER の APPS が 5 → 6 になる）。
+2026-12-29 に、からだ感覚ラボの両ストアでの公開に合わせて `reel.js` の `LAB_SOON` を `false` にして書き出し直した（COMING SOON の札 → ストアの2つ、ATELIER の APPS 5 → 6）。
 
 アプリを足すときは、アプリの場面関数を足して `render()` の時間割と HUD の `SCENES` をずらし、うしろの場面（`s6` / `endCard`）に渡す時間をずらす。音は `audio.cjs` の `roots` / `chords` / `segs` に場面を1つ足し、効果音の時刻のずらし方（`S()`）を同じだけ増やす。
 

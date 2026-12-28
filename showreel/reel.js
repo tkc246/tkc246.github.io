@@ -6,7 +6,7 @@
 // v3.1: 各アプリの場面を HOLD 秒ずつ長くした（render() の時間割を参照）。HOLD は 0.5 の倍数にする（音楽の 1 拍＝0.5 秒に合わせる）
 // v4: FLOOR No.05 ダントレ (12–14s on the v3 timeline) を おうちルールのあとに足した。ATELIER 以降はさらに 2 + HOLD 秒うしろへ（s6 / endCard には t5 - 4 を渡す）
 // v5: FLOOR No.06 からだ感覚ラボ (14–16s) を ダントレのあとに足した。ATELIER 以降はさらに 2 + HOLD 秒うしろへ（s6 / endCard には t6 - 6 を渡す）
-const LAB_SOON = true;   // からだ感覚ラボが両ストアで公開されたら false に（COMING SOON の札 → ストアの2つ、APPS 5 → 6）
+const LAB_SOON = false;  // true にすると、からだ感覚ラボが公開前の表示になる（ストアの2つ → COMING SOON の札、APPS 6 → 5）
 const HOLD = 1;
 const W = 1920, H = 1080, FPS = 60, DUR = 21 + 6 * HOLD, CX = W / 2, CY = H / 2, TAU = Math.PI * 2;
 const QS = new URLSearchParams(location.search);
