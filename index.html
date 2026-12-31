@@ -328,27 +328,6 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
     50% { opacity: .75; } 70% { opacity: 1; }
   }
   .dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  /* app pins: small icons lit on the diorama (12/17: tags → icons, so more apps fit) */
-  .tag-float {
-    position: absolute; z-index: 2; left: var(--x); top: var(--y);
-    width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
-    border: 1.5px solid rgba(255, 246, 230, .85);
-    box-shadow: 0 0 22px rgba(255, 200, 121, .3), 0 12px 22px -12px rgba(0, 0, 0, .6);
-    animation: bob 6s var(--dl, 0s) ease-in-out infinite;
-    transform: translateZ(60px);
-  }
-  a.tag-float { color: var(--fg); text-decoration: none; cursor: pointer; transition: border-color .3s, box-shadow .3s, scale .35s var(--ease-out); }
-  a.tag-float:hover, a.tag-float:focus-visible { border-color: #FFD795; scale: 1.08; box-shadow: 0 0 0 4px rgba(255, 200, 121, .22), 0 0 32px rgba(255, 200, 121, .5), 0 12px 22px -12px rgba(0, 0, 0, .6); outline: none; }
-  .tag-float img { display: block; width: 100%; height: 100%; border-radius: 50%; }
-  .tag-float .name {
-    position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 4px;
-    white-space: nowrap; padding: 5px 11px; border-radius: 999px;
-    background: rgba(31, 29, 26, .88); border: 1px solid var(--line);
-    font-size: .72rem; font-weight: 700; opacity: 0; pointer-events: none;
-    transition: opacity .3s, translate .3s var(--ease-out);
-  }
-  a.tag-float:hover .name, a.tag-float:focus-visible .name { opacity: 1; translate: -50% 0; }
-  @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
   .scroll-cue {
     position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
     font-family: var(--font-en); font-size: .68rem; letter-spacing: .3em; color: var(--dim);
@@ -399,12 +378,6 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
   }
   .app { scroll-margin-top: 110px; }
   .app:hover { border-color: rgba(255, 200, 121, .35); }
-  .app.arrive { animation: arrive 1.6s var(--ease-out); }
-  @keyframes arrive {
-    0% { box-shadow: 0 0 0 0 rgba(255, 200, 121, .0); border-color: var(--line); }
-    25% { box-shadow: 0 0 0 6px rgba(255, 200, 121, .28), 0 0 60px -10px rgba(255, 200, 121, .5); border-color: var(--lamp); }
-    100% { box-shadow: 0 0 0 0 rgba(255, 200, 121, 0); }
-  }
   .app:hover::before { opacity: 1; }
   .floor {
     display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px;
@@ -553,7 +526,6 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
   @media (max-width: 560px) {
     .nav ul { gap: 14px; }
     .nav a.link { font-size: .78rem; letter-spacing: .04em; }
-    .tag-float { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
     .stats { grid-template-columns: 1fr 1fr 1fr; }
     .stat { padding: 18px 12px; }
     .play { font-size: .8rem; gap: 9px; padding: 6px 14px 6px 6px; }
@@ -611,13 +583,6 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
         <span class="glow" style="--x:40%;--y:60%;--s:70px;--d:7.5s;--dl:-1.5s"></span>
         <span class="glow" style="--x:38%;--y:68.5%;--s:110px;--d:6s;--dl:-2.5s"></span>
         <canvas class="dust" id="dust" aria-hidden="true"></canvas>
-        <a class="tag-float" href="#shinobase-talk" style="--x:39%;--y:23%;--dl:-0.0s" aria-label="しのばせトークの紹介へ移動"><img src="assets/shinobase-talk-icon.png" alt=""><span class="name">しのばせトーク</span></a>
-        <a class="tag-float" href="#oekaki-tanteidan" style="--x:57%;--y:40%;--dl:-1.3s" aria-label="おえかき探偵団の紹介へ移動"><img src="assets/oekaki-tanteidan-icon.png" alt=""><span class="name">おえかき探偵団</span></a>
-        <a class="tag-float" href="#noboruhito" style="--x:36%;--y:66%;--dl:-2.6s" aria-label="のぼるひとの紹介へ移動"><img src="assets/noboruhito-icon.png" alt=""><span class="name">のぼるひと</span></a>
-        <a class="tag-float" href="#ouchi-rule" style="--x:74%;--y:13%;--dl:-3.9s" aria-label="おうちルールの紹介へ移動"><img src="assets/ouchi-rule-icon.png" alt=""><span class="name">おうちルール</span></a>
-        <a class="tag-float" href="#dantre" style="--x:86%;--y:70%;--dl:-5.2s" aria-label="ダントレの紹介へ移動"><img src="assets/dantre-icon.png" alt=""><span class="name">ダントレ</span></a>
-        <a class="tag-float" href="#karada-lab" style="--x:58%;--y:81%;--dl:-6.5s" aria-label="からだ感覚ラボの紹介へ移動"><img src="assets/karada-lab-icon.png" alt=""><span class="name">からだ感覚ラボ</span></a>
-        <a class="tag-float" href="#shirei-talk" style="--x:22%;--y:55%;--dl:-7.8s" aria-label="指令トークの紹介へ移動"><img src="assets/shirei-talk-icon.png" alt=""><span class="name">指令トーク</span></a>
       </div>
     </div>
     <div class="scroll-cue" aria-hidden="true">SCROLL<i></i></div>
@@ -739,6 +704,17 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
         </div>
         <div class="sub"><a href="shirei-talk-pages/privacy-policy.html">プライバシーポリシー</a><a href="shirei-talk-pages/support.html">サポート</a></div>
       </article>
+
+      <article class="app reveal" id="hayaoshi" style="--d:7">
+        <div class="floor">FLOOR <b>No.08</b></div>
+        <div class="icon-wrap"><img src="assets/hayaoshi-icon.png" alt="ピン！ - 早押し王座決定戦 アイコン" width="112" height="112" loading="lazy"></div>
+        <h3>ピン！ - 早押し王座決定戦</h3>
+        <p>わかった瞬間に「ピン！」。1人でも、最大8人でも競える、クイズや写真当てなど9種類の早押しゲーム</p>
+        <div class="store">
+          <span class="soon"><b>COMING SOON</b>近日公開</span>
+        </div>
+        <div class="sub"><a href="hayaoshi-pages/privacy-policy.html">プライバシーポリシー</a><a href="hayaoshi-pages/support.html">サポート</a></div>
+      </article>
     </div>
   </section>
 
@@ -752,7 +728,7 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
         <p class="reveal">tkc-works は、スマホアプリをつくっています。<br>友だちや家族と同じ画面をのぞき込んで、思わず笑顔になる。そんな時間が生まれるアプリを目指しています。</p>
         <p class="reveal" style="--d:1">企画から、デザイン、開発、リリース後のサポートまで。つくることそのものを楽しみながら、使う人の毎日を、もっと楽しく。</p>
         <div class="stats reveal" style="--d:2">
-          <div class="stat"><div class="n"><span data-count="5" data-pad="2">00</span></div><div class="l">APPS</div></div>
+          <div class="stat"><div class="n"><span data-count="6" data-pad="2">00</span></div><div class="l">APPS</div></div>
           <div class="stat"><div class="n"><span data-count="2" data-pad="2">00</span></div><div class="l">PLATFORMS</div></div>
           <div class="stat"><div class="n"><em>'</em><span data-count="26">00</span></div><div class="l">SINCE 2026</div></div>
         </div>
@@ -894,16 +870,6 @@ try { if (!localStorage.getItem('tkc-intro-seen') && !matchMedia('(prefers-reduc
     const n = reduce ? ws.length : Math.round(p * ws.length);
     ws.forEach((w, i) => w.classList.toggle('lit', i < n));
   }
-  // floating app cards: glide to the app and light it up on arrival
-  document.querySelectorAll('a.tag-float').forEach(a => a.addEventListener('click', e => {
-    const card = document.querySelector(a.getAttribute('href')); if (!card) return;
-    e.preventDefault();
-    card.classList.add('in');
-    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    history.replaceState(null, '', a.getAttribute('href'));
-    card.classList.remove('arrive'); void card.offsetWidth;
-    setTimeout(() => card.classList.add('arrive'), reduce ? 0 : 450);
-  }));
   // showreel: plays muted while on screen; the button restarts it with sound
   const reel = document.getElementById('reel'), screen = document.getElementById('screen');
   const reelIO = new IntersectionObserver(es => es.forEach(e => {
